@@ -1,0 +1,87 @@
+/**
+ * Desktop download URLs for the landing site.
+ * Priority: env vars → published manifest under /downloads/desktop/manifest.json
+ */
+export type DownloadPlatformId = 'windows' | 'macos' | 'linux';
+
+export type PlatformDownload = {
+  id: DownloadPlatformId;
+  name: string;
+  hint: string;
+  /** Absolute or root-relative URL when available */
+  url: string | null;
+  envKey: string;
+};
+
+const DEFAULTS: Omit<PlatformDownload, 'url'>[] = [
+  {
+    id: 'windows',
+    name: 'Windows',
+    hint: 'Installer · .exe (64-bit)',
+    envKey: 'NEXT_PUBLIC_DOWNLOAD_WINDOWS_URL',
+  },
+  {
+    id: 'macos',
+    name: 'macOS',
+    hint: 'Disk image · .dmg',
+    envKey: 'NEXT_PUBLIC_DOWNLOAD_MAC_URL',
+  },
+  {
+    id: 'linux',
+    name: 'Linux',
+    hint: 'AppImage',
+    envKey: 'NEXT_PUBLIC_DOWNLOAD_LINUX_URL',
+  },
+];
+
+/** Server + client: env keys must be written statically for Next.js inlining. */
+export function getEnvPlatformDownloads(): PlatformDownload[] {
+  const windows =
+    process.env.NEXT_PUBLIC_DOWNLOAD_WINDOWS_URL?.trim() ||
+    process.env.NEXT_PUBLIC_APP_DOWNLOAD_URL?.trim() ||
+    null;
+  const macos = process.env.NEXT_PUBLIC_DOWNLOAD_MAC_URL?.trim() || null;
+  const linux = process.env.NEXT_PUBLIC_DOWNLOAD_LINUX_URL?.trim() || null;
+  const byId: Record<DownloadPlatformId, string | null> = { windows, macos, linux };
+
+  return DEFAULTS.map((p) => ({ ...p, url: byId[p.id] }));
+}
+
+export type DesktopManifest = {
+  version: string;
+  productName?: string;
+  generatedAt?: string;
+  platforms: Partial<
+    Record<
+      DownloadPlatformId,
+      { filename: string; url: string; size?: number; sizeLabel?: string }
+    >
+  >;
+};
+
+export function mergeManifest(
+  envRows: PlatformDownload[],
+  manifest: DesktopManifest | null,
+): (PlatformDownload & { sizeLabel?: string; version?: string })[] {
+  return envRows.map((row) => {
+    if (row.url) return { ...row, version: manifest?.version };
+    const hit = manifest?.platforms?.[row.id];
+    if (hit?.url) {
+      return {
+        ...row,
+        url: hit.url,
+        sizeLabel: hit.sizeLabel,
+        version: manifest?.version,
+      };
+    }
+    return row;
+  });
+}
+
+export function detectClientOs(): DownloadPlatformId {
+  if (typeof navigator === 'undefined') return 'windows';
+  const ua = navigator.userAgent || '';
+  if (/Mac|iPhone|iPad|iPod/i.test(ua)) return 'macos';
+  if (/Linux|X11|Ubuntu/i.test(ua) && !/Android/i.test(ua)) return 'linux';
+  return 'windows';
+}
