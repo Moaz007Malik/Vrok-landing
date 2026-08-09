@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { APP_NAME } from '@social-publisher/shared';
 import { useAuth } from '../components/AuthProvider';
 import { ScrollMorphField } from '../components/ScrollMorphField';
+import { downloadLinkProps, getWindowsDownloadUrl } from '../lib/downloads';
 
 const platforms =
   'YouTube · Facebook · Instagram · TikTok · X · LinkedIn · Threads · Pinterest';
@@ -38,10 +39,15 @@ const queueRows = [
 
 export default function HomePage() {
   const { signedIn } = useAuth();
+  const windowsUrl = getWindowsDownloadUrl();
   const primaryHref = signedIn ? '/account' : '/signup';
-  const secondaryHref = signedIn ? '/downloads' : '/pricing';
   const primaryLabel = signedIn ? 'Open account' : 'Start free';
-  const secondaryLabel = signedIn ? 'Get the app' : 'See pricing';
+  const fallbackHref = signedIn ? '/downloads' : '/pricing';
+  const secondaryLabel = windowsUrl
+    ? 'Download for Windows'
+    : signedIn
+      ? 'Get the app'
+      : 'See pricing';
 
   return (
     <main className="lp">
@@ -62,9 +68,15 @@ export default function HomePage() {
               <Link href={primaryHref} className="btn-primary-site">
                 {primaryLabel}
               </Link>
-              <Link href={secondaryHref} className="btn-secondary-site">
-                {secondaryLabel}
-              </Link>
+              {windowsUrl ? (
+                <a {...downloadLinkProps(windowsUrl)} className="btn-secondary-site">
+                  {secondaryLabel}
+                </a>
+              ) : (
+                <Link href={fallbackHref} className="btn-secondary-site">
+                  {secondaryLabel}
+                </Link>
+              )}
             </div>
             <p className="lp-platforms-line">{platforms}</p>
           </div>
@@ -147,9 +159,15 @@ export default function HomePage() {
             <Link href={primaryHref} className="btn-primary-site">
               {primaryLabel}
             </Link>
-            <Link href="/contact" className="btn-secondary-site">
-              Contact sales
-            </Link>
+            {windowsUrl ? (
+              <a {...downloadLinkProps(windowsUrl)} className="btn-secondary-site">
+                Download for Windows
+              </a>
+            ) : (
+              <Link href="/contact" className="btn-secondary-site">
+                Contact sales
+              </Link>
+            )}
           </div>
         </div>
       </section>

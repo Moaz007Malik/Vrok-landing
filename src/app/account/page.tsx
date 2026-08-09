@@ -14,6 +14,7 @@ import {
 } from '@social-publisher/shared';
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../components/AuthProvider';
+import { downloadLinkProps, getWindowsDownloadUrl } from '../../lib/downloads';
 import { readSession } from '../../lib/session';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
@@ -99,22 +100,7 @@ export default function AccountPage() {
         <StatCard title="Name" body={user.profile.displayName || '—'} />
       </div>
 
-      <Card className="mt-6 border-[color:var(--color-signal)]/25 bg-[color:var(--color-signal)]/5">
-        <CardHeader>
-          <CardTitle className="text-base">Desktop app</CardTitle>
-          <CardDescription>
-            Install Vrok on your computer to queue local uploads. Sign in with this same account.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <Button asChild>
-            <Link href="/downloads">Download app</Link>
-          </Button>
-          <Button asChild variant="secondary">
-            <Link href="/account/integrations">Open Integrations</Link>
-          </Button>
-        </CardContent>
-      </Card>
+      <DesktopAppCard />
 
       <Card className="mt-6 border-[color:var(--color-signal)]/25 bg-[color:var(--color-signal)]/5">
         <CardHeader>
@@ -137,9 +123,15 @@ export default function AccountPage() {
       ) : null}
 
       <div className="mt-8 flex flex-wrap items-center gap-4 text-sm">
-        <Link href="/downloads" className="text-[color:var(--color-signal)]">
-          Downloads
-        </Link>
+        {getWindowsDownloadUrl() ? (
+          <a {...downloadLinkProps(getWindowsDownloadUrl()!)} className="text-[color:var(--color-signal)]">
+            Download Windows
+          </a>
+        ) : (
+          <Link href="/downloads" className="text-[color:var(--color-signal)]">
+            Downloads
+          </Link>
+        )}
         <Link href="/invoices">Invoices</Link>
         <Link href="/support">Support</Link>
         <Badge variant="secondary">Signed in</Badge>
@@ -166,6 +158,39 @@ function StatCard({ title, body }: { title: string; body: string }) {
         <CardDescription className="uppercase tracking-wide">{title}</CardDescription>
         <CardTitle className="break-all text-base font-medium">{body}</CardTitle>
       </CardHeader>
+    </Card>
+  );
+}
+
+function DesktopAppCard() {
+  const windowsUrl = getWindowsDownloadUrl();
+
+  return (
+    <Card className="mt-6 border-[color:var(--color-signal)]/25 bg-[color:var(--color-signal)]/5">
+      <CardHeader>
+        <CardTitle className="text-base">Desktop app</CardTitle>
+        <CardDescription>
+          Install Vrok on your computer to queue local uploads. Sign in with this same account.
+          {windowsUrl ? ' Windows installer is ready.' : ''}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-3">
+        {windowsUrl ? (
+          <Button asChild>
+            <a {...downloadLinkProps(windowsUrl)}>Download for Windows</a>
+          </Button>
+        ) : (
+          <Button asChild>
+            <Link href="/downloads">Download app</Link>
+          </Button>
+        )}
+        <Button asChild variant="secondary">
+          <Link href="/downloads">All platforms</Link>
+        </Button>
+        <Button asChild variant="secondary">
+          <Link href="/account/integrations">Open Integrations</Link>
+        </Button>
+      </CardContent>
     </Card>
   );
 }

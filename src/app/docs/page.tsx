@@ -17,11 +17,12 @@ export default function DocsPage() {
         <section>
           <h2 className="text-lg font-semibold text-[color:var(--color-ink)]">2. Install & sign in</h2>
           <p className="mt-2">
-            Download from the{' '}
+            Get the Windows installer from the{' '}
             <Link href="/downloads" className="text-[color:var(--color-signal)]">
               Downloads
             </Link>{' '}
-            page, install, and sign in with the same email. Free plan licenses activate automatically.
+            page (or use Download for Windows on the home page). Install, then sign in with the same
+            email. Free plan licenses activate automatically.
           </p>
         </section>
         <section>

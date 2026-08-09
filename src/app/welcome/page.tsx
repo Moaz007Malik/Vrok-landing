@@ -4,6 +4,10 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { APP_NAME } from '@social-publisher/shared';
+import {
+  downloadLinkProps,
+  getWindowsDownloadUrl,
+} from '../../lib/downloads';
 
 export default function WelcomePage() {
   return (
@@ -16,6 +20,7 @@ export default function WelcomePage() {
 function WelcomeContent() {
   const params = useSearchParams();
   const plan = params.get('plan') || 'your plan';
+  const windowsUrl = getWindowsDownloadUrl();
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-16 md:py-24">
@@ -31,7 +36,15 @@ function WelcomeContent() {
       </p>
 
       <ol className="mt-10 space-y-4 text-sm">
-        <Step n="1" title="Download the desktop app" body="Install Vrok on Windows, macOS, or Linux." />
+        <Step
+          n="1"
+          title="Download the desktop app"
+          body={
+            windowsUrl
+              ? 'Windows installer is ready. macOS and Linux are coming later.'
+              : 'Install Vrok on Windows from the downloads page.'
+          }
+        />
         <Step n="2" title="Sign in on desktop" body="Use the email and password you just created." />
         <Step
           n="3"
@@ -41,18 +54,35 @@ function WelcomeContent() {
       </ol>
 
       <div className="mt-12 flex flex-wrap gap-3">
+        {windowsUrl ? (
+          <a
+            {...downloadLinkProps(windowsUrl)}
+            className="rounded-md bg-[color:var(--color-signal)] px-6 py-3 text-sm font-semibold text-[#06221f]"
+          >
+            Download for Windows
+          </a>
+        ) : (
+          <Link
+            href="/downloads?from=signup"
+            className="rounded-md bg-[color:var(--color-signal)] px-6 py-3 text-sm font-semibold text-[#06221f]"
+          >
+            Download the app
+          </Link>
+        )}
         <Link
-          href="/downloads?from=signup"
-          className="rounded-md bg-[color:var(--color-signal)] px-6 py-3 text-sm font-semibold text-[#06221f]"
-        >
-          Download the app
-        </Link>
-        <Link
-          href="/account"
+          href={windowsUrl ? '/downloads?from=signup' : '/account'}
           className="rounded-md border border-[color:var(--color-line)] px-6 py-3 text-sm text-[color:var(--color-ink)]"
         >
-          View account
+          {windowsUrl ? 'All platforms' : 'View account'}
         </Link>
+        {windowsUrl ? (
+          <Link
+            href="/account"
+            className="rounded-md border border-[color:var(--color-line)] px-6 py-3 text-sm text-[color:var(--color-ink)]"
+          >
+            View account
+          </Link>
+        ) : null}
       </div>
     </main>
   );

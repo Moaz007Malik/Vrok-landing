@@ -1,7 +1,6 @@
 /**
  * Desktop download URLs for the landing site.
- * Production: set NEXT_PUBLIC_DOWNLOAD_WINDOWS_URL to a MediaFire (or any) https link.
- * Local optional: /downloads/desktop/manifest.json after desktop:sync-downloads.
+ * Set NEXT_PUBLIC_DOWNLOAD_WINDOWS_URL to the public MediaFire (or CDN) installer link.
  */
 export type DownloadPlatformId = 'windows' | 'macos' | 'linux';
 
@@ -35,6 +34,11 @@ const DEFAULTS: Omit<PlatformDownload, 'url'>[] = [
   },
 ];
 
+/** Optional public label for the build (not required). */
+export function getPublicAppVersion(): string | null {
+  return process.env.NEXT_PUBLIC_APP_VERSION?.trim() || null;
+}
+
 /** Server + client: env keys must be written statically for Next.js inlining. */
 export function getEnvPlatformDownloads(): PlatformDownload[] {
   const windows =
@@ -46,6 +50,15 @@ export function getEnvPlatformDownloads(): PlatformDownload[] {
   const byId: Record<DownloadPlatformId, string | null> = { windows, macos, linux };
 
   return DEFAULTS.map((p) => ({ ...p, url: byId[p.id] }));
+}
+
+export function getWindowsDownloadUrl(): string | null {
+  return getEnvPlatformDownloads().find((p) => p.id === 'windows')?.url ?? null;
+}
+
+/** First published installer (usually Windows). */
+export function getPrimaryDownload(): PlatformDownload | null {
+  return getEnvPlatformDownloads().find((p) => p.url) ?? null;
 }
 
 /** MediaFire / CDN links open in a new tab; no `download` attr (cross-origin ignored). */
@@ -86,6 +99,7 @@ export function mergeManifest(
   manifest: DesktopManifest | null,
 ): (PlatformDownload & { sizeLabel?: string; version?: string })[] {
   return envRows.map((row) => {
+    // Env/CDN URLs win over local manifest paths
     if (row.url) return { ...row, version: manifest?.version };
     const hit = manifest?.platforms?.[row.id];
     if (hit?.url) {
