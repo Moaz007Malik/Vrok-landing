@@ -6,7 +6,9 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { APP_NAME } from '@social-publisher/shared';
 import {
   detectClientOs,
+  downloadLinkProps,
   getEnvPlatformDownloads,
+  isExternalDownloadUrl,
   mergeManifest,
   type DesktopManifest,
   type DownloadPlatformId,
@@ -56,6 +58,7 @@ function DownloadsContent() {
   const available = rows.filter((r) => r.url);
   const preferredRow = rows.find((r) => r.id === preferred && r.url) ?? available[0] ?? null;
   const anyReady = available.length > 0;
+  const hostedExternally = preferredRow?.url ? isExternalDownloadUrl(preferredRow.url) : false;
 
   return (
     <main className="lp-container py-14 sm:py-16">
@@ -76,6 +79,11 @@ function DownloadsContent() {
           Latest build · v{version}
         </p>
       ) : null}
+      {hostedExternally ? (
+        <p className="mt-2 text-sm text-[color:var(--color-ink-muted)]">
+          Windows installer is hosted externally (e.g. MediaFire). Download opens in a new tab.
+        </p>
+      ) : null}
 
       {preferredRow?.url ? (
         <div className="mt-8 max-w-xl rounded-xl border border-[color:var(--color-signal)]/30 bg-[color:var(--color-signal)]/8 p-6">
@@ -85,7 +93,7 @@ function DownloadsContent() {
             {preferredRow.hint}
             {preferredRow.sizeLabel ? ` · ${preferredRow.sizeLabel}` : ''}
           </p>
-          <a href={preferredRow.url} className="btn-primary-site mt-5 inline-flex" download>
+          <a {...downloadLinkProps(preferredRow.url)} className="btn-primary-site mt-5 inline-flex">
             Download for {preferredRow.name}
           </a>
         </div>
@@ -99,19 +107,16 @@ function DownloadsContent() {
 
       {!anyReady && ready ? (
         <div className="mt-10 rounded-xl border border-[color:var(--color-line)] bg-[color:var(--color-panel)] p-6">
-          <h2 className="font-semibold">Installers not published yet</h2>
+          <h2 className="font-semibold">Windows installer not linked yet</h2>
           <p className="mt-2 text-sm text-[color:var(--color-ink-muted)]">
-            Package the desktop app, then sync builds into the website:
+            Upload <code className="text-[color:var(--color-signal)]">Vrok-Setup-*.exe</code> to MediaFire
+            (or any host), copy the public share link, then set it on the landing site:
           </p>
           <pre className="mt-4 overflow-x-auto rounded-lg bg-[color:var(--color-canvas)] p-4 text-sm leading-relaxed">
-            {`npm run desktop:dist
-npm run desktop:sync-downloads`}
+            {`NEXT_PUBLIC_DOWNLOAD_WINDOWS_URL=https://www.mediafire.com/file/.../Vrok-Setup-0.1.0.exe/file`}
           </pre>
           <p className="mt-3 text-sm text-[color:var(--color-ink-muted)]">
-            Or host the <code className="text-[color:var(--color-signal)]">.exe</code> on GitHub Releases /
-            S3 and set{' '}
-            <code className="text-[color:var(--color-signal)]">NEXT_PUBLIC_DOWNLOAD_WINDOWS_URL</code> in
-            landing env.
+            On Vercel: Project → Settings → Environment Variables → Redeploy.
           </p>
         </div>
       ) : null}
@@ -153,17 +158,14 @@ npm run desktop:sync-downloads`}
         <h2 className="page-title text-2xl">How to share the app with others</h2>
         <ul className="mt-4 space-y-2 text-[color:var(--color-ink-muted)]">
           <li>
-            Share this page: <code className="text-[color:var(--color-signal)]">/downloads</code> on your
-            live domain.
+            Share this site’s{' '}
+            <Link href="/downloads" className="text-[color:var(--color-signal)]">
+              /downloads
+            </Link>{' '}
+            page (they use the MediaFire button).
           </li>
-          <li>
-            Or send the direct installer link (Windows example) from the button above after you publish a
-            build.
-          </li>
-          <li>
-            Users still need their own Vrok account — the installer is not a free-for-all without signup
-            if you keep auth required in desktop.
-          </li>
+          <li>Or share the MediaFire link directly.</li>
+          <li>Each user still signs up / signs in with their own Vrok account.</li>
         </ul>
       </section>
 
@@ -214,13 +216,15 @@ function PlatformCard({
       <p className="font-semibold">{row.name}</p>
       <p className="mt-2 text-xs text-[color:var(--color-ink-muted)]">
         {available
-          ? `${row.hint}${row.sizeLabel ? ` · ${row.sizeLabel}` : ''}`
+          ? `${row.hint}${row.sizeLabel ? ` · ${row.sizeLabel}` : ''}${
+              row.url && isExternalDownloadUrl(row.url) ? ' · external host' : ''
+            }`
           : loading
             ? 'Checking…'
             : 'Not published yet'}
       </p>
       {available && row.url ? (
-        <a href={row.url} className="btn-primary-site btn-compact mt-4 w-full" download>
+        <a {...downloadLinkProps(row.url)} className="btn-primary-site btn-compact mt-4 w-full">
           Download
         </a>
       ) : (

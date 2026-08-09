@@ -28,9 +28,13 @@ yarn-error.log*
 coverage/
 .nyc_output/
 
-# Local desktop installers (synced from packaging)
+# Local desktop installers (synced from packaging — too large for Vercel / git)
 public/downloads/desktop/*
 !public/downloads/desktop/.gitkeep
+*.exe
+*.dmg
+*.AppImage
+*.blockmap
 
 # OS / IDE
 .DS_Store
@@ -38,3 +42,4 @@ Thumbs.db
 Desktop.ini
 .idea/
 .vscode/*
+.vercel

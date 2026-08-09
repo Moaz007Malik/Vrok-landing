@@ -1,6 +1,7 @@
 /**
  * Desktop download URLs for the landing site.
- * Priority: env vars → published manifest under /downloads/desktop/manifest.json
+ * Production: set NEXT_PUBLIC_DOWNLOAD_WINDOWS_URL to a MediaFire (or any) https link.
+ * Local optional: /downloads/desktop/manifest.json after desktop:sync-downloads.
  */
 export type DownloadPlatformId = 'windows' | 'macos' | 'linux';
 
@@ -45,6 +46,27 @@ export function getEnvPlatformDownloads(): PlatformDownload[] {
   const byId: Record<DownloadPlatformId, string | null> = { windows, macos, linux };
 
   return DEFAULTS.map((p) => ({ ...p, url: byId[p.id] }));
+}
+
+/** MediaFire / CDN links open in a new tab; no `download` attr (cross-origin ignored). */
+export function isExternalDownloadUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url);
+}
+
+export function downloadLinkProps(url: string): {
+  href: string;
+  target?: string;
+  rel?: string;
+  download?: boolean | string;
+} {
+  if (isExternalDownloadUrl(url)) {
+    return {
+      href: url,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    };
+  }
+  return { href: url, download: true };
 }
 
 export type DesktopManifest = {
